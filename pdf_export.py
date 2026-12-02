@@ -16,6 +16,17 @@ def generate_tree_pdf(tree_data):
     persons = tree_data.get("persons", [])
     partnerships = tree_data.get("partnerships", [])
 
+    # normalizacija ID-jeva
+    for p in persons:
+        p["id"] = str(p["id"])
+        if p.get("father_id") is not None:
+            p["father_id"] = str(p["father_id"])
+        if p.get("mother_id") is not None:
+            p["mother_id"] = str(p["mother_id"])
+    for pt in partnerships:
+        pt["person1_id"] = str(pt["person1_id"])
+        pt["person2_id"] = str(pt["person2_id"])
+
     # Dimenzije u milimetrima (mm) za vektorski PDF
     card_w = 46.0
     card_h = 18.0
