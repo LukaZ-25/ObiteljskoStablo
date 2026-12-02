@@ -24,7 +24,7 @@ Program za grafički prikaz obiteljskog stabla kroz više generacija i koljena. 
 | **Backend server** | Python 3.11+, Flask | HTML stranica, REST API, pokreće lokalni server na slobodnom portu. |
 | **Baza podataka** | SQLite3 | Pohranjuje osobe, veze i partnerstva u jednu lokalnu datoteku (`obitelj.db`) |
 | **Grafički editor** | family-chart (v0.9.0) | Uređivanje osoba i veza (open-source biblioteka) |
-| **Prikaz cijele mreže** | D3.js (v7) | Iscrtavanje stabla uz slobodno zumiranje i pomicanje (open-source biblioteka) |
+| **Prikaz cijele mreže** | D3.js (v7) | Iscrtavanje stabla uz slobodno zumiranje i pomicanje (open-source biblioteka: <https://donatso.github.io/family-chart/>) |
 | **Frontend sučelje** | HTML5, CSS3, JavaScript (ES6) | Frontend (korisničko sučelje) i backend povezani te radi potpuno offline |
 | **Pakiranje aplikacije** | PyInstaller (`--onedir`) | Pretvara cijelu aplikaciju u Windows `.exe` datoteku |
 
