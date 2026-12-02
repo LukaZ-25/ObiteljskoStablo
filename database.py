@@ -1,0 +1,126 @@
+import sqlite3
+
+
+def get_db(db_path):
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
+    return conn
+
+
+def init_db(db_path):
+    with get_db(db_path) as conn:
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS persons (
+                id TEXT PRIMARY KEY,
+                first_name TEXT NOT NULL,
+                last_name TEXT,
+                gender TEXT CHECK(gender IN ('M', 'F')),
+                birth_year INTEGER,
+                death_year INTEGER,
+                father_id TEXT REFERENCES persons(id) ON DELETE SET NULL,
+                mother_id TEXT REFERENCES persons(id) ON DELETE SET NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS partnerships (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                person1_id TEXT NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+                person2_id TEXT NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+                note TEXT
+            );
+        """)
+
+
+def fetch_all_persons(db_path):
+    with get_db(db_path) as conn:
+        rows = conn.execute("SELECT * FROM persons").fetchall()
+        return [dict(r) for r in rows]
+
+
+def fetch_person_children(db_path, person_id):
+    with get_db(db_path) as conn:
+        rows = conn.execute(
+            "SELECT * FROM persons WHERE father_id = ? OR mother_id = ?",
+            (str(person_id), str(person_id)),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def fetch_raw_tree(db_path):
+    with get_db(db_path) as conn:
+        persons = [dict(r) for r in conn.execute("SELECT * FROM persons").fetchall()]
+        partnerships = [dict(r) for r in conn.execute("SELECT * FROM partnerships").fetchall()]
+
+    for p in persons:
+        p["id"] = str(p["id"])
+        p["father_id"] = str(p["father_id"]) if p["father_id"] is not None else None
+        p["mother_id"] = str(p["mother_id"]) if p["mother_id"] is not None else None
+
+    for pt in partnerships:
+        pt["person1_id"] = str(pt["person1_id"])
+        pt["person2_id"] = str(pt["person2_id"])
+
+    return persons, partnerships
+
+
+def replace_tree(db_path, tree_data):
+    with get_db(db_path) as conn:
+        conn.execute("PRAGMA foreign_keys = OFF;")
+        conn.execute("DELETE FROM partnerships;")
+        conn.execute("DELETE FROM persons;")
+
+        genders = {
+            str(node["id"]): node.get("data", {}).get("gender", "M")
+            for node in tree_data
+        }
+
+        for node in tree_data:
+            pid = str(node["id"])
+            data = node.get("data", {})
+            parents = node.get("rels", {}).get("parents", [])
+
+            father_id = None
+            mother_id = None
+            for par_id in parents:
+                par_id_str = str(par_id)
+                if genders.get(par_id_str) == "F":
+                    mother_id = par_id_str
+                else:
+                    father_id = par_id_str
+
+            birth_year = data.get("birth year") or None
+            death_year = data.get("death year") or None
+
+            conn.execute(
+                """
+                INSERT INTO persons (id, first_name, last_name, gender, birth_year, death_year, father_id, mother_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    pid,
+                    data.get("first name") or "Nepoznato",
+                    data.get("last name") or "",
+                    genders[pid],
+                    birth_year,
+                    death_year,
+                    father_id,
+                    mother_id,
+                ),
+            )
+
+        seen_pairs = set()
+        for node in tree_data:
+            p1 = str(node["id"])
+            for spouse in node.get("rels", {}).get("spouses", []):
+                p2 = str(spouse)
+                pair = tuple(sorted([p1, p2]))
+                if pair not in seen_pairs and p2 in genders:
+                    seen_pairs.add(pair)
+                    conn.execute(
+                        "INSERT INTO partnerships (person1_id, person2_id) VALUES (?, ?)",
+                        (pair[0], pair[1]),
+                    )
+
+        conn.execute("PRAGMA foreign_keys = ON;")
+
+    return len(tree_data)
