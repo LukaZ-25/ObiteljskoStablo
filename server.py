@@ -51,8 +51,8 @@ def init_db():
 
             CREATE TABLE IF NOT EXISTS partnerships (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                person1_id INTEGER NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
-                person2_id INTEGER NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+                person1_id TEXT NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+                person2_id TEXT NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
                 note TEXT
             );
         """)
@@ -72,59 +72,6 @@ def get_persons():
     pass
 
 
-@app.route("/api/person", methods=["POST"])
-def add_person():
-    data = request.get_json()
-    with get_db() as conn:
-        cursor = conn.execute(
-            """
-            INSERT INTO persons (first_name, last_name, gender, birth_year, death_year, father_id, mother_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                data.get("first_name"),
-                data.get("last_name"),
-                data.get("gender"),
-                data.get("birth_year"),
-                data.get("death_year"),
-                data.get("father_id"),
-                data.get("mother_id")
-            ),
-        )
-        new_id = cursor.lastrowid
-        return jsonify({"id": new_id}), 201
-    # Vrati ID nove osobe i status 201: return jsonify({"id": cursor.lastrowid}), 201
-    pass
-
-
-@app.route("/api/person/<int:person_id>", methods=["PUT"])
-def update_person(person_id):
-    data = request.get_json()
-    with get_db() as conn:
-        cursor = conn.execute(
-            """
-            UPDATE persons
-            SET first_name = ?, last_name = ?, gender = ?, birth_year = ?, death_year = ?, father_id = ?, mother_id = ?
-            WHERE id = ?
-            """,
-            (
-                data.get("first_name"),
-                data.get("last_name"),
-                data.get("gender"),
-                data.get("birth_year"),
-                data.get("death_year"),
-                data.get("father_id"),
-                data.get("mother_id"),
-                person_id
-            ),
-        )
-        new_id = cursor.lastrowid
-        if cursor.rowcount == 0:
-            return jsonify({"error": "osoba nije pronađena"}), 404
-        return jsonify({"updated": person_id}), 200
-    pass
-
-
 @app.route("/api/person/<int:person_id>/children", methods=["GET"])
 def get_person_children(person_id):
     with get_db() as conn:
@@ -133,48 +80,6 @@ def get_person_children(person_id):
             (person_id, person_id)
         ).fetchall()
         return jsonify([dict (r) for r in rows])
-    pass
-
-
-@app.route("/api/person/<int:person_id>", methods=["DELETE"])
-def delete_person(person_id):
-    with get_db() as conn:
-        cursor = conn.execute(
-            "DELETE FROM persons WHERE id = ?",
-            (person_id,)
-        )
-        if cursor.rowcount == 0:
-            return jsonify({"error": "osoba nije pronađena"}), 404
-        return jsonify({"deleted": person_id}), 200
-    pass
-
-
-@app.route("/api/partnership", methods=["POST"])
-def add_partnership():
-    data = request.get_json()
-    with get_db() as conn:
-        cursor = conn.execute(
-            """
-            INSERT INTO partnerships (person1_id, person2_id, note)
-            VALUES (?, ?, ?)
-            """,
-            (
-                data.get("person1_id"),
-                data.get("person2_id"),
-                data.get("note")
-            ),
-        )
-        return jsonify({"id": cursor.lastrowid}), 201
-    pass
-
-
-@app.route("/api/partnership/<int:person_id>", methods=["DELETE"])
-def delete_partnership(partnership_id):
-    with get_db() as conn:
-        cursor = conn.execute("DELETE FROM partnership WHERE partnership_id = ?", (partnership_id,))
-        if cursor.rowcount == 0:
-            return jsonify({"error": "Parterstvo nije pronađeno"}), 404
-        return jsonify({"deleted": partnership_id}), 200
     pass
 
 
