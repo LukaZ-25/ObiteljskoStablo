@@ -3,17 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <title>Obiteljsko stablo</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/family-chart.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/family-chart/family-chart.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <script src="{{ url_for('static', filename='vendor/d3.min.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='vendor/family-chart.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='vendor/d3/d3.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='vendor/family-chart/family-chart.min.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+
 </head>
 <body>
-    <button id="ModeSwitch">Prikaži cijelu mrežu (svi srodnici)</button>
-    <button id="PdfExportBtn" onclick="window.location.href='/api/export/pdf'">Preuzmi PDF</button>
-    <div id="FullNetwork"></div>
+    <div id="TopToolbar">
+        <button id="ModeSwitch" class="toolbar-btn btn-blue">Prikaži cijelu mrežu (svi srodnici)</button>
+        <button id="PdfExportBtn" class="toolbar-btn btn-green" onclick="window.location.href='/api/export/pdf'">Preuzmi PDF</button>
+        <button id="DbExportBtn" class="toolbar-btn btn-amber" onclick="window.location.href='/api/export/db'">Spremi kopiju (.db)</button>
+        <button id="DbImportBtn" class="toolbar-btn btn-slate">Učitaj bazu (.db)</button>
+        <input type="file" id="DbFileInput" accept=".db,.sqlite,.sqlite3" style="display: none;">
+    </div>
 
+    <div id="FullNetwork"></div>
     <div id="FamilyChart" class="f3"></div>
 </body>
 </html>
