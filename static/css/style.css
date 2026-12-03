@@ -18,44 +18,38 @@ body, html {
 .f3-radio-group {
     color: #e0e0e0;
 }
-#ModeSwitch {
+#TopToolbar {
     position: fixed;
     top: 14px;
     left: 14px;
     z-index: 1000;
-    background: #3b82f6;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.toolbar-btn {
     color: #ffffff;
     border: none;
-    padding: 10px 16px;
+    padding: 10px 14px;
     border-radius: 6px;
     font-family: sans-serif;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: bold;
     cursor: pointer;
     box-shadow: 0 2px 8px rgba(0,0,0,0.5);
 }
-#ModeSwitch:hover {
-    background: #2563eb;
-}
-#PdfExportBtn {
-    position: fixed;
-    top: 14px;
-    left: 295px;
-    z-index: 1000;
-    background: #10b981;
-    color: #ffffff;
-    border: none;
-    padding: 10px 16px;
-    border-radius: 6px;
-    font-family: sans-serif;
-    font-size: 14px;
-    font-weight: bold;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
-}
-#PdfExportBtn:hover {
-    background: #059669;
-}
+.btn-blue { background: #3b82f6; }
+.btn-blue:hover { background: #2563eb; }
+
+.btn-green { background: #10b981; }
+.btn-green:hover { background: #059669; }
+
+.btn-amber { background: #d97706; }
+.btn-amber:hover { background: #b45309; }
+
+.btn-slate { background: #475569; }
+.btn-slate:hover { background: #334155; }
+
 #FullNetwork {
     display: none;
     width: 100%;
