@@ -9,6 +9,7 @@ from database import (
     fetch_person_children,
     fetch_raw_tree,
     replace_tree,
+    create_backup,
 )
 from flask import Flask, request, jsonify, render_template
 from tree_layout import compute_tree_layout
@@ -31,6 +32,7 @@ app = Flask(
     static_folder=os.path.join(BUNDLE_DIR, "static"),
 )
 DB_PATH = os.path.join(EXE_DIR, "obitelj.db")
+BACKUP_DIR = os.path.join(EXE_DIR, "backups")
 
 
 @app.route("/")
@@ -130,6 +132,7 @@ def find_free_port():
 
 if __name__ == "__main__":
     init_db(DB_PATH)
+    create_backup(DB_PATH, BACKUP_DIR)
     port = find_free_port()
     url = f"http://127.0.0.1:{port}"
     threading.Timer(0.8, lambda: webbrowser.open(url)).start()
