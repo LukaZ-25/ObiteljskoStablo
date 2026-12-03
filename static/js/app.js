@@ -1,3 +1,10 @@
+window.ObiteljskoApp = {
+    chart: null,
+    f3EditTree: null,
+    isFullNetwork: false,
+    fullNetwork: null
+};
+
 fetch('/api/tree')
     .then(odgovor => odgovor.json())
     .then(podaci => {
@@ -70,6 +77,9 @@ fetch('/api/tree')
         }, true);
 
         chart.updateTree({ initial: true });
+        window.ObiteljskoApp.chart = chart;
+        window.ObiteljskoApp.f3EditTree = f3EditTree;
+
 
     })
     .catch(greska => console.error("Greška pri dohvaćanju stabla:", greska));
@@ -77,21 +87,29 @@ let cijelaMrezaAktivna = false;
 const btnSwitch = document.getElementById('ModeSwitch');
 const divEditor = document.getElementById('FamilyChart');
 const divFull = document.getElementById('FullNetwork');
+const btnCenterTree = document.getElementById('CenterTreeBtn');
+const treeLegend = document.getElementById('TreeLegend');
 
 btnSwitch.addEventListener('click', () => {
     cijelaMrezaAktivna = !cijelaMrezaAktivna;
+    window.ObiteljskoApp.isFullNetwork = cijelaMrezaAktivna;
     if (cijelaMrezaAktivna) {
+        btnCenterTree.style.display = 'inline-block';
+        treeLegend.style.display = 'block';
         divEditor.style.display = 'none';
         divFull.style.display = 'block';
         btnSwitch.textContent = 'Natrag na Editor (dodavanje/uređivanje)';
         nacrtajCijeluMrezu();
     } else {
+        btnCenterTree.style.display = 'none';
+        treeLegend.style.display = 'none';
         divFull.style.display = 'none';
         divEditor.style.display = 'block';
         btnSwitch.textContent = 'Prikaži cijelu mrežu (svi srodnici)';
         location.reload();
     }
 });
+
 
 function nacrtajCijeluMrezu() {
     fetch('/api/full-tree')
@@ -123,6 +141,7 @@ function nacrtajCijeluMrezu() {
 
             svg.call(zoom);
             svg.call(zoom.transform, d3.zoomIdentity.translate(width / 2, 80).scale(0.85));
+            window.ObiteljskoApp.fullNetwork = { svg, zoom, pos, cardW, cardH, width, height };
 
             // 1. Crtanje linija braka/partnerstva
             partnerships.forEach(pt => {
@@ -218,7 +237,8 @@ function nacrtajCijeluMrezu() {
                 .attr('rx', 8)
                 .attr('fill', d => d.gender === 'F' ? '#3b2434' : '#1e2f44')
                 .attr('stroke', d => d.gender === 'F' ? '#ec4899' : '#3b82f6')
-                .attr('stroke-width', 2);
+                .attr('stroke-width', 2)
+                .attr('data-person-id', d => d.id);
 
             cards.append('text')
                 .attr('x', cardW / 2)
@@ -242,6 +262,7 @@ function nacrtajCijeluMrezu() {
                     return `${d.birth_year || '?'} – ${d.death_year || ''}`;
                 });
         });
+    btnCenterTree.click();
 }
 
 // Ručni uvoz (.db) baze podataka
@@ -281,4 +302,37 @@ inputDbFile.addEventListener('change', () => {
         alert(`Uvoz nije uspio: ${greska.message}`);
         console.error('Greška pri uvozu baze:', greska);
     });
+});
+
+// Centriranje i prilagodba zooma za cijelo stablo
+btnCenterTree.addEventListener('click', () => {
+    const fn = window.ObiteljskoApp?.fullNetwork;
+    if (!fn || !fn.pos) return;
+
+    const coords = Object.values(fn.pos);
+    if (!coords.length) return;
+
+    const minX = Math.min(...coords.map(p => p.x));
+    const maxX = Math.max(...coords.map(p => p.x + fn.cardW));
+    const minY = Math.min(...coords.map(p => p.y));
+    const maxY = Math.max(...coords.map(p => p.y + fn.cardH));
+
+    const treeW = maxX - minX;
+    const treeH = maxY - minY;
+    const padding = 80;
+
+    const scale = Math.min(
+        1.1,
+        (fn.width - padding * 2) / Math.max(treeW, 1),
+        (fn.height - padding * 2) / Math.max(treeH, 1)
+    );
+
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    const translateX = fn.width / 2 - centerX * scale;
+    const translateY = fn.height / 2 - centerY * scale + 20;
+
+    fn.svg.transition()
+        .duration(600)
+        .call(fn.zoom.transform, d3.zoomIdentity.translate(translateX, translateY).scale(scale));
 });
