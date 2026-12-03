@@ -36,10 +36,12 @@
         }
 
         const pogodci = cachedPersons.filter(p => {
-            const punoIme = normalizirajTekst(`${p.first_name || ''} ${p.last_name || ''}`);
-            const godine = `${p.birth_year || ''} ${p.death_year || ''}`;
-            return punoIme.includes(upit) || godine.includes(upit);
+            const punoIme = normalizirajTekst(`${p.first_name || ''} ${p.last_name || ''} ${p.maiden_name || ''}`);
+            const godine = normalizirajTekst(`${p.birth_year || ''} ${p.death_year || ''}`);
+            const biljeske = normalizirajTekst(p.notes || '');
+            return punoIme.includes(upit) || godine.includes(upit) || biljeske.includes(upit);
         }).slice(0, 15);
+
 
         if (pogodci.length === 0) {
             searchResults.innerHTML = '<div class="search-item" style="color:#94a3b8; cursor:default;">Nema rezultata</div>';
@@ -51,7 +53,8 @@
             const item = document.createElement('div');
             item.className = 'search-item';
 
-            const punoIme = `${p.first_name || ''} ${p.last_name || ''}`.trim();
+            const maiden = p.maiden_name ? ` (rođ. ${p.maiden_name})` : '';
+            const punoIme = `${p.first_name || ''} ${p.last_name || ''}${maiden}`.trim();
             const raspon = (p.birth_year || p.death_year)
                 ? `(${p.birth_year || '?'} – ${p.death_year || ''})`
                 : '';

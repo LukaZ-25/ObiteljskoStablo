@@ -23,9 +23,17 @@ fetch('/api/tree')
 
         // 2. Uključujemo bočni panel za uređivanje i biramo polja u formi
         const f3EditTree = chart.editTree()
-            .fixed(true)
-            .setFields(["first name", "last name", "birth year", "death year"])
-            .setEditFirst(true);
+         .fixed(true)
+         .setFields([
+             { type: "text", label: "Ime", id: "first name" },
+             { type: "text", label: "Prezime", id: "last name" },
+             { type: "text", label: "Djevojačko / prijašnje prezime", id: "maiden name" },
+             { type: "text", label: "Datum ili godina rođenja", id: "birth year" },
+             { type: "text", label: "Datum ili godina smrti", id: "death year" },
+             { type: "textarea", label: "Bilješke (mjesta, životopis...)", id: "notes" }
+         ])
+         .setEditFirst(true);
+
         f3EditTree.setEdit();
         f3EditTree.setOnChange(() => {
             const azuriraniPodaci = f3EditTree.exportData();
@@ -89,11 +97,24 @@ const divEditor = document.getElementById('FamilyChart');
 const divFull = document.getElementById('FullNetwork');
 const btnCenterTree = document.getElementById('CenterTreeBtn');
 const treeLegend = document.getElementById('TreeLegend');
+const btnToggleDetails = document.getElementById('ToggleDetailsBtn');
+const detailDrawer = document.getElementById('PersonDetailDrawer');
+const drawerTitle = document.getElementById('DrawerTitle');
+const drawerContent = document.getElementById('DrawerContent');
+const btnCloseDrawer = document.getElementById('CloseDrawerBtn');
+let pregledDetaljaAktivan = false;
+
 
 btnSwitch.addEventListener('click', () => {
     cijelaMrezaAktivna = !cijelaMrezaAktivna;
     window.ObiteljskoApp.isFullNetwork = cijelaMrezaAktivna;
     if (cijelaMrezaAktivna) {
+        pregledDetaljaAktivan = false;
+        btnToggleDetails.textContent = 'Pregled detalja: ISKLJUČENO';
+        btnToggleDetails.className = 'toolbar-btn btn-slate';
+        btnToggleDetails.style.display = 'inline-block';
+        divFull.classList.remove('details-mode');
+        detailDrawer.style.display = 'none';
         btnCenterTree.style.display = 'inline-block';
         treeLegend.style.display = 'block';
         divEditor.style.display = 'none';
@@ -101,6 +122,8 @@ btnSwitch.addEventListener('click', () => {
         btnSwitch.textContent = 'Natrag na Editor (dodavanje/uređivanje)';
         nacrtajCijeluMrezu();
     } else {
+        btnToggleDetails.style.display = 'none';
+        detailDrawer.style.display = 'none';
         btnCenterTree.style.display = 'none';
         treeLegend.style.display = 'none';
         divFull.style.display = 'none';
@@ -283,7 +306,13 @@ function nacrtajCijeluMrezu() {
                 .data(persons)
                 .enter()
                 .append('g')
-                .attr('transform', d => `translate(${pos[d.id].x}, ${pos[d.id].y})`);
+                .attr('class', 'person-card')
+                .attr('transform', d => `translate(${pos[d.id].x}, ${pos[d.id].y})`)
+                .on('click', (event, d) => {
+                    if (!pregledDetaljaAktivan) return;
+                    event.stopPropagation();
+                    prikaziDetaljeOsobe(d, persons, partnerships);
+                });
 
             cards.append('rect')
                 .attr('width', cardW)
@@ -296,17 +325,27 @@ function nacrtajCijeluMrezu() {
 
             cards.append('text')
                 .attr('x', cardW / 2)
-                .attr('y', 26)
+                .attr('y', d => d.maiden_name ? 22 : 28)
                 .attr('text-anchor', 'middle')
                 .attr('fill', '#ffffff')
                 .attr('font-family', 'sans-serif')
-                .attr('font-size', '13px')
+                .attr('font-size', '12.5px')
                 .attr('font-weight', 'bold')
                 .text(d => `${d.first_name} ${d.last_name || ''}`.trim());
 
             cards.append('text')
                 .attr('x', cardW / 2)
-                .attr('y', 46)
+                .attr('y', 39)
+                .attr('text-anchor', 'middle')
+                .attr('fill', '#f472b6')
+                .attr('font-family', 'sans-serif')
+                .attr('font-size', '11px')
+                .attr('font-style', 'italic')
+                .text(d => d.maiden_name ? `(rođ. ${d.maiden_name})` : '');
+
+            cards.append('text')
+                .attr('x', cardW / 2)
+                .attr('y', d => d.maiden_name ? 58 : 50)
                 .attr('text-anchor', 'middle')
                 .attr('fill', '#cbd5e1')
                 .attr('font-family', 'sans-serif')
@@ -390,3 +429,66 @@ btnCenterTree.addEventListener('click', () => {
         .duration(600)
         .call(fn.zoom.transform, d3.zoomIdentity.translate(translateX, translateY).scale(scale));
 });
+
+// Toggle za pregled detalja osobe u Cijeloj mreži
+btnToggleDetails.addEventListener('click', () => {
+    pregledDetaljaAktivan = !pregledDetaljaAktivan;
+    if (pregledDetaljaAktivan) {
+        btnToggleDetails.textContent = 'Pregled detalja: UKLJUČEN';
+        btnToggleDetails.classList.add('btn-toggle-on');
+        d3.selectAll('#FullNetwork .person-card').style('cursor', 'pointer');
+    } else {
+        btnToggleDetails.textContent = 'Pregled detalja: ISKLJUČEN';
+        btnToggleDetails.classList.remove('btn-toggle-on');
+        detailDrawer.style.display = 'none';
+        d3.selectAll('#FullNetwork .person-card').style('cursor', 'default');
+    }
+});
+
+btnCloseDrawer.addEventListener('click', () => {
+    detailDrawer.style.display = 'none';
+});
+
+function prikaziDetaljeOsobe(osoba, sveOsobe, svaPartnerstva) {
+    const mapOsoba = {};
+    sveOsobe.forEach(o => mapOsoba[o.id] = o);
+
+    const punoIme = `${osoba.first_name || ''} ${osoba.last_name || ''}`.trim();
+    const maidenHtml = osoba.maiden_name ? `<div class="detail-maiden">rođ. ${osoba.maiden_name}</div>` : '';
+
+    const otac = osoba.father_id && mapOsoba[osoba.father_id]
+        ? `${mapOsoba[osoba.father_id].first_name} ${mapOsoba[osoba.father_id].last_name || ''}`.trim()
+        : 'Nepoznato';
+    const majka = osoba.mother_id && mapOsoba[osoba.mother_id]
+        ? `${mapOsoba[osoba.mother_id].first_name} ${mapOsoba[osoba.mother_id].last_name || ''}`.trim()
+        : 'Nepoznato';
+
+    const partnerIds = svaPartnerstva
+        .filter(pt => pt.person1_id === osoba.id || pt.person2_id === osoba.id)
+        .map(pt => pt.person1_id === osoba.id ? pt.person2_id : pt.person1_id);
+    const partneriImena = partnerIds
+        .map(id => mapOsoba[id] ? `${mapOsoba[id].first_name} ${mapOsoba[id].last_name || ''}`.trim() : null)
+        .filter(Boolean);
+
+    const djecaImena = sveOsobe
+        .filter(c => c.father_id === osoba.id || c.mother_id === osoba.id)
+        .map(c => `${c.first_name} ${c.last_name || ''}`.trim());
+
+    if (drawerTitle) {
+        drawerTitle.textContent = punoIme;
+    }
+
+    drawerContent.innerHTML = `
+        ${!drawerTitle ? `<h3>${punoIme}</h3>` : ''}
+        ${maidenHtml}
+        <div class="detail-row"><span class="detail-label">Spol</span>${osoba.gender === 'F' ? 'Žensko' : 'Muško'}</div>
+        <div class="detail-row"><span class="detail-label">Rođenje</span>${osoba.birth_year || '—'}</div>
+        <div class="detail-row"><span class="detail-label">Smrt</span>${osoba.death_year || '—'}</div>
+        <div class="detail-row"><span class="detail-label">Roditelji</span>Otac: ${otac}<br>Majka: ${majka}</div>
+        <div class="detail-row"><span class="detail-label">Partner(i)</span>${partneriImena.length ? partneriImena.join(', ') : '—'}</div>
+        <div class="detail-row"><span class="detail-label">Djeca</span>${djecaImena.length ? djecaImena.join(', ') : '—'}</div>
+        <div class="detail-row"><span class="detail-label">Bilješke</span><div class="detail-notes">${osoba.notes || 'Nema bilješki.'}</div></div>
+    `;
+
+    detailDrawer.style.display = 'block';
+}

@@ -82,11 +82,13 @@ def get_tree():
         nodes[pid] = {
             "id": pid,
             "data": {
-                "first name": p["first_name"] or "",
-                "last name": p["last_name"] or "",
-                "gender": p["gender"] or "M",
-                "birth year": p["birth_year"] or "",
-                "death year": p["death_year"] or ""
+                "first name": p.get("first_name") or "",
+                "last name": p.get("last_name") or "",
+                "maiden name": p.get("maiden_name") or "",
+                "gender": p.get("gender") or "M",
+                "birth year": p.get("birth_year") if p.get("birth_year") is not None else "",
+                "death year": p.get("death_year") if p.get("death_year") is not None else "",
+                "notes": p.get("notes") or ""
             },
             "rels": {
                 "parents": parents,

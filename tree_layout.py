@@ -1,4 +1,15 @@
 from collections import deque
+import re
+
+
+def extract_year(val):
+    """Iz teksta poput '14.05.1952.' ili '1952' izvlači broj godine za sortiranje."""
+    if val is None:
+        return 9999
+    if isinstance(val, int):
+        return val
+    match = re.search(r"\b(\d{4})\b", str(val))
+    return int(match.group(1)) if match else 9999
 
 
 def compute_generations(persons, partnerships):
@@ -59,7 +70,7 @@ def compute_tree_layout(
     persons,
     partnerships,
     card_w=160.0,
-    card_h=64.0,
+    card_h=74.0,
     gap_x=36.0,
     partner_gap=16.0,
     row_h=150.0,
@@ -137,7 +148,7 @@ def compute_tree_layout(
                     if uid == m_id or (idx > 0 and uid == f_id):
                         marriage_order = idx
                         break
-                kids.append((marriage_order, child.get("birth_year") or 9999, child))
+                kids.append((marriage_order, extract_year(child.get("birth_year")), child))
         kids.sort(key=lambda item: (item[0], item[1]))
         return [item[2] for item in kids]
 
@@ -325,7 +336,7 @@ def compute_tree_layout(
 
     roots = sorted(
         [p for p in persons if not p.get("father_id") and not p.get("mother_id")],
-        key=lambda x: (x["generation"], x.get("birth_year") or 9999),
+        key=lambda x: (x["generation"], extract_year(x.get("birth_year"))),
     )
 
     visited_measure = set()

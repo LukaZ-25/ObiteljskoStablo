@@ -23,6 +23,7 @@
             <div id="SearchResults"></div>
         </div>
         <button id="CenterTreeBtn" class="toolbar-btn btn-slate" style="display: none;">Centriraj stablo</button>
+        <button id="ToggleDetailsBtn" class="toolbar-btn btn-slate" style="display: none;">Pregled detalja: ISKLJUČENO</button>
 
     </div>
 
@@ -33,7 +34,13 @@
         <div><span class="legend-line legend-partner"></span> Partnerstvo / brak</div>
         <div><span class="legend-line legend-parent"></span> Roditelj – dijete</div>
     </div>
-
+    <aside id="PersonDetailDrawer">
+        <div class="drawer-header">
+            <h3 id="DrawerTitle">Podaci o osobi</h3>
+            <button id="CloseDrawerBtn" title="Zatvori">✕</button>
+        </div>
+        <div id="DrawerContent"></div>
+    </aside>
     <div id="FamilyChart" class="f3"></div>
 </body>
 </html>

@@ -31,7 +31,7 @@ def generate_tree_pdf(tree_data):
 
     # Dimenzije u milimetrima (mm) za vektorski PDF
     card_w = 46.0
-    card_h = 18.0
+    card_h = 21.0
     gap_x = 10.0
     partner_gap = 4.5
     row_h = 42.0
@@ -163,19 +163,28 @@ def generate_tree_pdf(tree_data):
 
         # Ime i prezime
         puno_ime = f"{p.get('first_name', '')} {p.get('last_name', '')}".strip()
-        pdf.set_font("DejaVu", "B", 8.5)
+        maiden = p.get("maiden_name")
+        pdf.set_font("DejaVu", "B", 8.0)
         pdf.set_text_color(15, 23, 42)
-        pdf.set_xy(x + 1, y + 3.0)
-        pdf.cell(card_w - 2, 5.0, puno_ime, align="C")
+        pdf.set_xy(x + 1, y + (2.2 if maiden else 3.5))
+        pdf.cell(card_w - 2, 4.5, puno_ime, align="C")
+
+        # Djevojačko prezime (ako postoji)
+        if maiden:
+            pdf.set_font("DejaVu", "", 7.0)
+            pdf.set_text_color(157, 23, 77)
+            pdf.set_xy(x + 1, y + 7.2)
+            pdf.cell(card_w - 2, 4.0, f"(rođ. {maiden})", align="C")
 
         # Godine rođenja i smrti
         b_year = p.get("birth_year")
         d_year = p.get("death_year")
         if b_year or d_year:
             godine = f"{b_year or '?'} – {d_year or ''}"
-            pdf.set_font("DejaVu", "", 7.5)
+            pdf.set_font("DejaVu", "", 7.0)
             pdf.set_text_color(71, 85, 105)
-            pdf.set_xy(x + 1, y + 9.5)
-            pdf.cell(card_w - 2, 4.5, godine, align="C")
+            pdf.set_xy(x + 1, y + (12.5 if maiden else 10.5))
+            pdf.cell(card_w - 2, 4.2, godine, align="C")
+
 
     return bytes(pdf.output())

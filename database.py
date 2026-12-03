@@ -11,6 +11,15 @@ def get_db(db_path):
     return conn
 
 
+def migrate_schema(conn):
+    """Sigurno dodaje nove stupce u postojeću bazu bez brisanja podataka."""
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(persons)").fetchall()}
+    if "maiden_name" not in cols:
+        conn.execute("ALTER TABLE persons ADD COLUMN maiden_name TEXT;")
+    if "notes" not in cols:
+        conn.execute("ALTER TABLE persons ADD COLUMN notes TEXT;")
+
+
 def init_db(db_path):
     with get_db(db_path) as conn:
         conn.executescript("""
@@ -18,9 +27,11 @@ def init_db(db_path):
                 id TEXT PRIMARY KEY,
                 first_name TEXT NOT NULL,
                 last_name TEXT,
+                maiden_name TEXT,
                 gender TEXT CHECK(gender IN ('M', 'F')),
-                birth_year INTEGER,
-                death_year INTEGER,
+                birth_year TEXT,
+                death_year TEXT,
+                notes TEXT,
                 father_id TEXT REFERENCES persons(id) ON DELETE SET NULL,
                 mother_id TEXT REFERENCES persons(id) ON DELETE SET NULL
             );
@@ -32,6 +43,7 @@ def init_db(db_path):
                 note TEXT
             );
         """)
+        migrate_schema(conn)
 
 
 def fetch_all_persons(db_path):
@@ -68,6 +80,7 @@ def fetch_raw_tree(db_path):
 
 def replace_tree(db_path, tree_data):
     with get_db(db_path) as conn:
+        migrate_schema(conn)
         conn.execute("PRAGMA foreign_keys = OFF;")
         conn.execute("DELETE FROM partnerships;")
         conn.execute("DELETE FROM persons;")
@@ -91,21 +104,28 @@ def replace_tree(db_path, tree_data):
                 else:
                     father_id = par_id_str
 
-            birth_year = data.get("birth year") or None
-            death_year = data.get("death year") or None
+            birth_year = str(data.get("birth year")).strip() if data.get("birth year") else None
+            death_year = str(data.get("death year")).strip() if data.get("death year") else None
+            maiden_name = str(data.get("maiden name")).strip() if data.get("maiden name") else None
+            notes = str(data.get("notes")).strip() if data.get("notes") else None
 
             conn.execute(
                 """
-                INSERT INTO persons (id, first_name, last_name, gender, birth_year, death_year, father_id, mother_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO persons (
+                    id, first_name, last_name, maiden_name, gender,
+                    birth_year, death_year, notes, father_id, mother_id
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     pid,
                     data.get("first name") or "Nepoznato",
                     data.get("last name") or "",
+                    maiden_name,
                     genders[pid],
                     birth_year,
                     death_year,
+                    notes,
                     father_id,
                     mother_id,
                 ),
@@ -187,6 +207,9 @@ def validate_and_import_db(source_path, target_db_path, backup_dir):
     finally:
         src.close()
         dst.close()
+
+    # 4. Automatska migracija ako je uvezena starija verzija baze (dodaje maiden_name i notes)
+    init_db(target_db_path)
 
     return True, count
 
