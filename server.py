@@ -3,6 +3,7 @@ import sys
 import socket
 import threading
 import webbrowser
+import logging
 from database import (
     init_db,
     fetch_all_persons,
@@ -10,6 +11,7 @@ from database import (
     fetch_raw_tree,
     replace_tree,
     create_backup,
+    count_persons,
 )
 from flask import Flask, request, jsonify, render_template
 from tree_layout import compute_tree_layout
@@ -33,6 +35,17 @@ app = Flask(
 )
 DB_PATH = os.path.join(EXE_DIR, "obitelj.db")
 BACKUP_DIR = os.path.join(EXE_DIR, "backups")
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+    handlers=[
+        logging.FileHandler(os.path.join(EXE_DIR, "app.log"), mode="w", encoding="utf-8"),
+        logging.StreamHandler(),
+    ],
+)
+logger = logging.getLogger(__name__)
 
 
 @app.route("/")
@@ -98,12 +111,30 @@ def get_tree():
 
 @app.route("/api/tree/sync", methods=["POST"])
 def sync_tree():
-    tree_data = request.get_json()
+    tree_data = request.get_json(silent=True)
     if not isinstance(tree_data, list):
+        logger.warning("Odbijen sync: podaci nisu lista.")
         return jsonify({"error": "Očekivana je lista osoba"}), 400
 
-    synced_count = replace_tree(DB_PATH, tree_data)
-    return jsonify({"synced": synced_count}), 200
+    # Zaštita: ne dopuštamo brisanje postojeće baze praznim nizom
+    if len(tree_data) == 0 and count_persons(DB_PATH) > 0:
+        logger.warning("Odbijen sync: pokušaj prepisivanja postojeće baze praznom listom.")
+        return jsonify({"error": "Odbijeno: nije dopušteno prebrisati postojeću bazu praznim stablom."}), 400
+
+    # Provjera strukture svake osobe prije diranja baze
+    for idx, node in enumerate(tree_data):
+        if not isinstance(node, dict) or not node.get("id") or not isinstance(node.get("data"), dict):
+            logger.warning(f"Odbijen sync: neispravan zapis na poziciji {idx}.")
+            return jsonify({"error": f"Neispravan zapis osobe na poziciji {idx}"}), 400
+
+    try:
+        synced_count = replace_tree(DB_PATH, tree_data)
+        logger.info(f"Stablo uspješno sinkronizirano ({synced_count} osoba).")
+        return jsonify({"synced": synced_count}), 200
+    except Exception as e:
+        logger.exception("Greška pri spremanju stabla u bazu:")
+        return jsonify({"error": str(e)}), 500
+
 
 
 @app.route("/api/full-tree", methods=["GET"])
@@ -132,8 +163,11 @@ def find_free_port():
 
 if __name__ == "__main__":
     init_db(DB_PATH)
-    create_backup(DB_PATH, BACKUP_DIR)
+    backup_file = create_backup(DB_PATH, BACKUP_DIR)
+    if backup_file:
+        logger.info(f"Kreiran automatski backup: {os.path.basename(backup_file)}")
     port = find_free_port()
     url = f"http://127.0.0.1:{port}"
+    logger.info(f"Pokretanje aplikacije na {url}")
     threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     app.run(host="127.0.0.1", port=port, debug=False)
