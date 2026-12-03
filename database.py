@@ -157,3 +157,45 @@ def create_backup(db_path, backup_dir, keep_last=15):
 def count_persons(db_path):
     with get_db(db_path) as conn:
         return conn.execute("SELECT COUNT(*) FROM persons").fetchone()[0]
+
+
+def validate_and_import_db(source_path, target_db_path, backup_dir):
+    # 1. Provjera je li datoteka valjana SQLite baza i ima li tražene tablice
+    try:
+        conn = sqlite3.connect(source_path)
+        tables = {
+            row[0]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+        if "persons" not in tables or "partnerships" not in tables:
+            conn.close()
+            return False, "Odabrana datoteka ne sadrži tablice 'persons' i 'partnerships'."
+
+        count = conn.execute("SELECT COUNT(*) FROM persons").fetchone()[0]
+        conn.close()
+    except sqlite3.Error:
+        return False, "Odabrana datoteka nije ispravna SQLite baza podataka."
+
+    # 2. Sigurnosni backup trenutne baze prije zamjene
+    create_backup(target_db_path, backup_dir)
+
+    # 3. Sigurno kopiranje nove baze preko postojeće (uz obavezno zatvaranje konekcija na Windowsu)
+    src = sqlite3.connect(source_path)
+    dst = sqlite3.connect(target_db_path)
+    try:
+        src.backup(dst)
+    finally:
+        src.close()
+        dst.close()
+
+    return True, count
+
+
+def create_db_snapshot(db_path, dest_path):
+    src = sqlite3.connect(db_path)
+    dst = sqlite3.connect(dest_path)
+    try:
+        src.backup(dst)
+    finally:
+        src.close()
+        dst.close()
