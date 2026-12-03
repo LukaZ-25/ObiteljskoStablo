@@ -152,3 +152,8 @@ def create_backup(db_path, backup_dir, keep_last=15):
             os.remove(old_file)
 
     return backup_path
+
+
+def count_persons(db_path):
+    with get_db(db_path) as conn:
+        return conn.execute("SELECT COUNT(*) FROM persons").fetchone()[0]
