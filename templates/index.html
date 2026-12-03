@@ -8,6 +8,7 @@
     <script src="{{ url_for('static', filename='vendor/d3/d3.min.js') }}" defer></script>
     <script src="{{ url_for('static', filename='vendor/family-chart/family-chart.min.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/search.js') }}" defer></script>
 
 </head>
 <body>
@@ -17,9 +18,22 @@
         <button id="DbExportBtn" class="toolbar-btn btn-amber" onclick="window.location.href='/api/export/db'">Spremi kopiju (.db)</button>
         <button id="DbImportBtn" class="toolbar-btn btn-slate">Učitaj bazu (.db)</button>
         <input type="file" id="DbFileInput" accept=".db,.sqlite,.sqlite3" style="display: none;">
+        <div id="SearchContainer">
+            <input type="text" id="SearchInput" placeholder="Pretraži osobu (ime, prezime, god.)..." autocomplete="off">
+            <div id="SearchResults"></div>
+        </div>
+        <button id="CenterTreeBtn" class="toolbar-btn btn-slate" style="display: none;">Centriraj stablo</button>
+
     </div>
 
     <div id="FullNetwork"></div>
+    <div id="TreeLegend">
+        <div><span class="legend-box legend-male"></span> Muško</div>
+        <div><span class="legend-box legend-female"></span> Žensko</div>
+        <div><span class="legend-line legend-partner"></span> Partnerstvo / brak</div>
+        <div><span class="legend-line legend-parent"></span> Roditelj – dijete</div>
+    </div>
+
     <div id="FamilyChart" class="f3"></div>
 </body>
 </html>
