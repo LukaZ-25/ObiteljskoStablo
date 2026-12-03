@@ -243,3 +243,42 @@ function nacrtajCijeluMrezu() {
                 });
         });
 }
+
+// Ručni uvoz (.db) baze podataka
+const btnDbImport = document.getElementById('DbImportBtn');
+const inputDbFile = document.getElementById('DbFileInput');
+
+btnDbImport.addEventListener('click', () => {
+    inputDbFile.value = '';
+    inputDbFile.click();
+});
+
+inputDbFile.addEventListener('change', () => {
+    const file = inputDbFile.files[0];
+    if (!file) return;
+
+    const potvrda = confirm(
+        `Sigurno želite učitati bazu "${file.name}"?\n\nTrenutna baza bit će automatski spremljena u mapu backups/ prije zamjene.`
+    );
+    if (!potvrda) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    fetch('/api/import/db', {
+        method: 'POST',
+        body: formData
+    })
+    .then(async odgovor => {
+        const podaci = await odgovor.json();
+        if (!odgovor.ok) {
+            throw new Error(podaci.error || 'Greška pri uvozu baze.');
+        }
+        alert(`Baza je uspješno učitana (ukupno osoba: ${podaci.imported}).`);
+        location.reload();
+    })
+    .catch(greska => {
+        alert(`Uvoz nije uspio: ${greska.message}`);
+        console.error('Greška pri uvozu baze:', greska);
+    });
+});
