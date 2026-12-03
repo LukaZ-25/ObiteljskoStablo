@@ -143,21 +143,44 @@ function nacrtajCijeluMrezu() {
             svg.call(zoom.transform, d3.zoomIdentity.translate(width / 2, 80).scale(0.85));
             window.ObiteljskoApp.fullNetwork = { svg, zoom, pos, cardW, cardH, width, height };
 
-            // 1. Crtanje linija braka/partnerstva
+            // 1. Crtanje linija braka/partnerstva (ako je između para druga kartica, linija ide ispod kartica)
             partnerships.forEach(pt => {
                 const a = pos[pt.person1_id];
                 const b = pos[pt.person2_id];
                 if (!a || !b) return;
-                gMain.append('line')
-                    .attr('x1', a.x + cardW / 2)
-                    .attr('y1', a.y + cardH / 2)
-                    .attr('x2', b.x + cardW / 2)
-                    .attr('y2', b.y + cardH / 2)
-                    .attr('stroke', '#f59e0b')
-                    .attr('stroke-width', 2.5);
+
+                const leftP = a.x <= b.x ? a : b;
+                const rightP = a.x <= b.x ? b : a;
+                const x1 = leftP.x + cardW / 2;
+                const y1 = leftP.y + cardH / 2;
+                const x2 = rightP.x + cardW / 2;
+                const y2 = rightP.y + cardH / 2;
+
+                // Provjera stoji li između partnera neka treća kartica u istom redu
+                const imaKarticuIzmedu = Math.abs(leftP.y - rightP.y) < 5 && persons.some(p => {
+                    const pPos = pos[p.id];
+                    if (!pPos) return false;
+                    return Math.abs(pPos.y - leftP.y) < 5 && pPos.x > leftP.x + 5 && pPos.x < rightP.x - 5;
+                });
+
+                if (!imaKarticuIzmedu) {
+                    gMain.append('line')
+                        .attr('x1', x1).attr('y1', y1)
+                        .attr('x2', x2).attr('y2', y2)
+                        .attr('stroke', '#f59e0b')
+                        .attr('stroke-width', 2.5);
+                } else {
+                    const dropY = leftP.y + cardH + 7;
+                    const dPath = `M ${x1} ${leftP.y + cardH} L ${x1} ${dropY} L ${x2} ${dropY} L ${x2} ${rightP.y + cardH}`;
+                    gMain.append('path')
+                        .attr('d', dPath)
+                        .attr('fill', 'none')
+                        .attr('stroke', '#f59e0b')
+                        .attr('stroke-width', 2.2);
+                }
             });
 
-            // 2. Crtanje linija roditelj -> dijete (svaka obitelj ima svoj jedinstveni pomak visine)
+            // 2. Crtanje linija roditelj -> dijete (pametne trake po generaciji bez preklapanja)
             const obitelji = {};
             persons.forEach(child => {
                 if (!child.father_id && !child.mother_id) return;
@@ -172,54 +195,85 @@ function nacrtajCijeluMrezu() {
                 obitelji[kljuc].children.push(child);
             });
 
-            Object.values(obitelji).forEach((ob, idx) => {
+            // Grupiramo obitelji po Y-redu roditelja i dodjeljujemo im slobodne horizontalne trake
+            const obiteljiPoRedu = {};
+            Object.values(obitelji).forEach(ob => {
                 const fPos = ob.father_id ? pos[ob.father_id] : null;
                 const mPos = ob.mother_id ? pos[ob.mother_id] : null;
                 if (!fPos && !mPos) return;
 
+                const basePos = fPos || mPos;
+                const rowKey = Math.round(basePos.y);
+
                 let startX, startY;
                 if (fPos && mPos) {
+                    // Ako je između roditelja druga kartica (npr. 2. ili 3. žena), krećemo s donje spojnice braka
+                    const razmakX = Math.abs(fPos.x - mPos.x);
                     startX = (fPos.x + mPos.x + cardW) / 2;
-                    startY = fPos.y + cardH / 2;
+                    startY = razmakX > cardW + 40 ? basePos.y + cardH + 7 : basePos.y + cardH / 2;
                 } else {
-                    const single = fPos || mPos;
-                    startX = single.x + cardW / 2;
-                    startY = single.y + cardH;
+                    startX = basePos.x + cardW / 2;
+                    startY = basePos.y + cardH;
                 }
 
-                // Svaka obitelj dobiva vlastiti jedinstveni razmak grane (da se linije rođaka nikad ne spoje!)
-                const jedinsveniPomak = 22 + (idx % 6) * 8;
-                const grananjeY = (fPos || mPos).y + cardH + jedinsveniPomak;
-
-                // Okomita crta od roditelja do njihove vlastite horizontalne sabirnice
-                gMain.append('line')
-                    .attr('x1', startX).attr('y1', startY)
-                    .attr('x2', startX).attr('y2', grananjeY)
-                    .attr('stroke', '#94a3b8').attr('stroke-width', 1.5);
-
-                // Raspon X koordinata njihove djece (i samog roditelja)
                 const sveX = [startX];
                 ob.children.forEach(c => {
                     if (pos[c.id]) sveX.push(pos[c.id].x + cardW / 2);
                 });
-                const minX = Math.min(...sveX);
-                const maxX = Math.max(...sveX);
 
-                // Horizontalna crta samo iznad djece te obitelji
-                gMain.append('line')
-                    .attr('x1', minX).attr('y1', grananjeY)
-                    .attr('x2', maxX).attr('y2', grananjeY)
-                    .attr('stroke', '#94a3b8').attr('stroke-width', 1.5);
+                if (!obiteljiPoRedu[rowKey]) obiteljiPoRedu[rowKey] = [];
+                obiteljiPoRedu[rowKey].push({
+                    ob,
+                    baseY: basePos.y,
+                    startX,
+                    startY,
+                    minX: Math.min(...sveX),
+                    maxX: Math.max(...sveX)
+                });
+            });
 
-                // Okomite crte prema svakom djetetu te obitelji
-                ob.children.forEach(c => {
-                    const cPos = pos[c.id];
-                    if (!cPos) return;
-                    const endX = cPos.x + cardW / 2;
+            Object.values(obiteljiPoRedu).forEach(listaObitelji => {
+                // Sortiramo obitelji slijeva nadesno radi uredne dodjele traka
+                listaObitelji.sort((a, b) => a.minX - b.minX);
+                const trake = []; // svaka traka pamti zauzete [minX, maxX] intervale
+
+                listaObitelji.forEach(item => {
+                    let odabranaTraka = 0;
+                    while (true) {
+                        const zauzeti = trake[odabranaTraka] || [];
+                        const sudar = zauzeti.some(([zMin, zMax]) => !(item.maxX + 10 < zMin || item.minX - 10 > zMax));
+                        if (!sudar) {
+                            if (!trake[odabranaTraka]) trake[odabranaTraka] = [];
+                            trake[odabranaTraka].push([item.minX, item.maxX]);
+                            break;
+                        }
+                        odabranaTraka++;
+                    }
+
+                    const grananjeY = item.baseY + cardH + 20 + odabranaTraka * 10;
+
+                    // Okomita crta od roditelja do horizontalne sabirnice
                     gMain.append('line')
-                        .attr('x1', endX).attr('y1', grananjeY)
-                        .attr('x2', endX).attr('y2', cPos.y)
+                        .attr('x1', item.startX).attr('y1', item.startY)
+                        .attr('x2', item.startX).attr('y2', grananjeY)
                         .attr('stroke', '#94a3b8').attr('stroke-width', 1.5);
+
+                    // Horizontalna sabirnica obitelji
+                    gMain.append('line')
+                        .attr('x1', item.minX).attr('y1', grananjeY)
+                        .attr('x2', item.maxX).attr('y2', grananjeY)
+                        .attr('stroke', '#94a3b8').attr('stroke-width', 1.5);
+
+                    // Okomite crte prema svakom djetetu
+                    item.ob.children.forEach(c => {
+                        const cPos = pos[c.id];
+                        if (!cPos) return;
+                        const endX = cPos.x + cardW / 2;
+                        gMain.append('line')
+                            .attr('x1', endX).attr('y1', grananjeY)
+                            .attr('x2', endX).attr('y2', cPos.y)
+                            .attr('stroke', '#94a3b8').attr('stroke-width', 1.5);
+                    });
                 });
             });
 
