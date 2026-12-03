@@ -1,4 +1,7 @@
 import sqlite3
+import os
+import glob
+from datetime import datetime
 
 
 def get_db(db_path):
@@ -124,3 +127,28 @@ def replace_tree(db_path, tree_data):
         conn.execute("PRAGMA foreign_keys = ON;")
 
     return len(tree_data)
+
+
+def create_backup(db_path, backup_dir, keep_last=15):
+    if not os.path.exists(db_path):
+        return None
+
+    with get_db(db_path) as conn:
+        count = conn.execute("SELECT COUNT(*) FROM persons").fetchone()[0]
+        if count == 0:
+            return None
+
+    os.makedirs(backup_dir, exist_ok=True)
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    backup_path = os.path.join(backup_dir, f"obitelj_{timestamp}.db")
+
+    with sqlite3.connect(db_path) as src, sqlite3.connect(backup_path) as dst:
+        src.backup(dst)
+
+    # Zadržavamo samo zadnjih `keep_last` sigurnosnih kopija
+    existing = sorted(glob.glob(os.path.join(backup_dir, "obitelj_*.db")))
+    if len(existing) > keep_last:
+        for old_file in existing[:-keep_last]:
+            os.remove(old_file)
+
+    return backup_path
