@@ -4,6 +4,7 @@ import socket
 import threading
 import webbrowser
 import logging
+import tempfile
 from database import (
     init_db,
     fetch_all_persons,
@@ -12,11 +13,13 @@ from database import (
     replace_tree,
     create_backup,
     count_persons,
+    validate_and_import_db,
+    create_db_snapshot,
 )
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify, render_template, Response, send_file
 from tree_layout import compute_tree_layout
-from flask import Response
 from pdf_export import generate_tree_pdf
+from datetime import datetime
 
 
 if getattr(sys, "frozen", False):
@@ -136,7 +139,6 @@ def sync_tree():
         return jsonify({"error": str(e)}), 500
 
 
-
 @app.route("/api/full-tree", methods=["GET"])
 def get_full_tree():
     persons, partnerships = fetch_raw_tree(DB_PATH)
@@ -153,6 +155,50 @@ def export_pdf():
         mimetype="application/pdf",
         headers={"Content-Disposition": "attachment; filename=ObiteljskoStablo.pdf"},
     )
+
+
+@app.route("/api/export/db", methods=["GET"])
+def export_db():
+    if not os.path.exists(DB_PATH):
+        return jsonify({"error": "Baza podataka još ne postoji."}), 404
+
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".db")
+    tmp.close()
+    create_db_snapshot(DB_PATH, tmp.name)
+
+    filename = f"obitelj_backup_{datetime.now().strftime('%Y-%m-%d')}.db"
+    logger.info(f"Ručni export baze: {filename}")
+    return send_file(
+        tmp.name,
+        as_attachment=True,
+        download_name=filename,
+        mimetype="application/octet-stream",
+    )
+
+
+@app.route("/api/import/db", methods=["POST"])
+def import_db():
+    if "file" not in request.files:
+        return jsonify({"error": "Nije odabrana datoteka."}), 400
+
+    uploaded = request.files["file"]
+    if not uploaded.filename:
+        return jsonify({"error": "Prazan naziv datoteke."}), 400
+
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".db")
+    tmp.close()
+    try:
+        uploaded.save(tmp.name)
+        ok, result = validate_and_import_db(tmp.name, DB_PATH, BACKUP_DIR)
+        if not ok:
+            logger.warning(f"Neuspješan import baze: {result}")
+            return jsonify({"error": result}), 400
+
+        logger.info(f"Uspješan import baze ({result} osoba).")
+        return jsonify({"imported": result}), 200
+    finally:
+        if os.path.exists(tmp.name):
+            os.remove(tmp.name)
 
 
 def find_free_port():
