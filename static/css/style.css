@@ -56,3 +56,116 @@ body, html {
     height: 100vh;
     background-color: #1e1e24;
 }
+
+/* Slijedi uređivanje search bar-a */
+#SearchContainer {
+    position: relative;
+    display: inline-block;
+}
+#SearchInput {
+    padding: 9px 12px;
+    border-radius: 6px;
+    border: 1px solid #475569;
+    background: #2b2b36;
+    color: #ffffff;
+    font-family: sans-serif;
+    font-size: 13px;
+    width: 240px;
+    outline: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+#SearchInput:focus {
+    border-color: #3b82f6;
+}
+#SearchResults {
+    display: none;
+    position: absolute;
+    top: 42px;
+    left: 0;
+    width: 280px;
+    max-height: 280px;
+    overflow-y: auto;
+    background: #2b2b36;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.65);
+    z-index: 2000;
+}
+.search-item {
+    padding: 9px 12px;
+    color: #f1f5f9;
+    font-family: sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    border-bottom: 1px solid #383846;
+}
+.search-item:last-child {
+    border-bottom: none;
+}
+.search-item:hover {
+    background: #3b82f6;
+    color: #ffffff;
+}
+.search-item small {
+    color: #94a3b8;
+    margin-left: 6px;
+}
+.search-item:hover small {
+    color: #e2e8f0;
+}
+
+@keyframes pulseCard {
+    0%   { stroke: #fbbf24; stroke-width: 6px; }
+    50%  { stroke: #f59e0b; stroke-width: 2.5px; }
+    100% { stroke: #fbbf24; stroke-width: 6px; }
+}
+.card-pulse {
+    animation: pulseCard 0.8s ease-in-out 3;
+}
+
+/* Legenda za objašnjenje grafa */
+#TreeLegend {
+    display: none;
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    z-index: 1000;
+    background: rgba(43, 43, 54, 0.92);
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: #e2e8f0;
+    font-family: sans-serif;
+    font-size: 12px;
+    line-height: 1.8;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+}
+.legend-box {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+.legend-male {
+    background: #1e2f44;
+    border: 2px solid #3b82f6;
+}
+.legend-female {
+    background: #3b2434;
+    border: 2px solid #ec4899;
+}
+.legend-line {
+    display: inline-block;
+    width: 18px;
+    height: 3px;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+.legend-partner {
+    background: #f59e0b;
+}
+.legend-parent {
+    background: #94a3b8;
+}
