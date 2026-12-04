@@ -6,7 +6,7 @@
 
 Program za grafički prikaz obiteljskog stabla kroz više generacija i koljena. Postavi se program, dvoklik na .exe pa se otvori konzola i u browseru stranica. Kad je gotovo korištenje onda se ugasi stranica u browseru te konzola.
 
-## Prikaz rada aplikacije
+## Prikaz rada aplikacije [v1.0.0]
 
 ### Uređivanje svih članova/cijelog obiteljskog stabla
 <img src="app-preview/editing_fokusiran.png" alt="Uređivanje svih članova" width="100%">
