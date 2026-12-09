@@ -263,3 +263,18 @@ body, html {
 .drawer-edit-btn:hover {
     background: #2563eb;
 }
+
+/* uređivanje oznake za koja je databaza učitana */
+#ActiveDbBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: #2b2b36;
+    border: 1px solid #475569;
+    color: #94a3b8;
+    font-family: monospace, sans-serif;
+    font-size: 12.5px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    user-select: all;
+}

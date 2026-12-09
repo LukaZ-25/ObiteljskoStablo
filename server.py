@@ -5,6 +5,7 @@ import threading
 import webbrowser
 import logging
 import tempfile
+import configparser
 from database import (
     init_db,
     fetch_all_persons,
@@ -36,8 +37,36 @@ app = Flask(
     template_folder=os.path.join(BUNDLE_DIR, "templates"),
     static_folder=os.path.join(BUNDLE_DIR, "static"),
 )
-DB_PATH = os.path.join(EXE_DIR, "obitelj.db")
+
+SETTINGS_PATH = os.path.join(EXE_DIR, "settings.ini")
 BACKUP_DIR = os.path.join(EXE_DIR, "backups")
+
+
+def load_active_db_name():
+    config = configparser.ConfigParser()
+    if os.path.exists(SETTINGS_PATH):
+        config.read(SETTINGS_PATH, encoding="utf-8")
+        db_name = config.get("Database", "active_db", fallback="obitelj.db").strip()
+        if db_name:
+            return os.path.basename(db_name)
+    save_active_db_name("obitelj.db")
+    return "obitelj.db"
+
+
+def save_active_db_name(db_name):
+    clean_name = os.path.basename(db_name.strip())
+    if not clean_name.endswith(".db"):
+        clean_name += ".db"
+    config = configparser.ConfigParser()
+    config["Database"] = {"active_db": clean_name}
+    with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
+        config.write(f)
+    return clean_name
+
+
+ACTIVE_DB_NAME = load_active_db_name()
+DB_PATH = os.path.join(EXE_DIR, ACTIVE_DB_NAME)
+
 
 logging.basicConfig(
     level=logging.INFO,
@@ -53,7 +82,7 @@ logger = logging.getLogger(__name__)
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", active_db=ACTIVE_DB_NAME)
 
 
 @app.route("/api/persons", methods=["GET"])
@@ -168,7 +197,8 @@ def export_db():
     tmp.close()
     create_db_snapshot(DB_PATH, tmp.name)
 
-    filename = f"obitelj_backup_{datetime.now().strftime('%Y-%m-%d')}.db"
+    db_stem = os.path.splitext(ACTIVE_DB_NAME)[0]
+    filename = f"{db_stem}_backup_{datetime.now().strftime('%Y-%m-%d')}.db"
     logger.info(f"Ručni export baze: {filename}")
     return send_file(
         tmp.name,
@@ -178,8 +208,15 @@ def export_db():
     )
 
 
+@app.route("/api/active-db", methods=["GET"])
+def get_active_db():
+    return jsonify({"active_db": ACTIVE_DB_NAME}), 200
+
+
 @app.route("/api/import/db", methods=["POST"])
 def import_db():
+    global ACTIVE_DB_NAME, DB_PATH
+
     if "file" not in request.files:
         return jsonify({"error": "Nije odabrana datoteka."}), 400
 
@@ -187,17 +224,24 @@ def import_db():
     if not uploaded.filename:
         return jsonify({"error": "Prazan naziv datoteke."}), 400
 
+    target_name = os.path.basename(uploaded.filename.strip())
+    if not target_name.lower().endswith((".db", ".sqlite", ".sqlite3")):
+        target_name += ".db"
+    target_path = os.path.join(EXE_DIR, target_name)
+
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".db")
     tmp.close()
     try:
         uploaded.save(tmp.name)
-        ok, result = validate_and_import_db(tmp.name, DB_PATH, BACKUP_DIR)
+        ok, result = validate_and_import_db(tmp.name, target_path, BACKUP_DIR)
         if not ok:
-            logger.warning(f"Neuspješan import baze: {result}")
+            logger.warning(f"Neuspješan import baze '{target_name}': {result}")
             return jsonify({"error": result}), 400
 
-        logger.info(f"Uspješan import baze ({result} osoba).")
-        return jsonify({"imported": result}), 200
+        ACTIVE_DB_NAME = save_active_db_name(target_name)
+        DB_PATH = os.path.join(EXE_DIR, ACTIVE_DB_NAME)
+        logger.info(f"Aktivna baza prebačena na '{ACTIVE_DB_NAME}' ({result} osoba).")
+        return jsonify({"imported": result, "active_db": ACTIVE_DB_NAME}), 200
     finally:
         if os.path.exists(tmp.name):
             os.remove(tmp.name)

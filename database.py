@@ -159,14 +159,20 @@ def create_backup(db_path, backup_dir, keep_last=15):
             return None
 
     os.makedirs(backup_dir, exist_ok=True)
+    db_stem = os.path.splitext(os.path.basename(db_path))[0]
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    backup_path = os.path.join(backup_dir, f"obitelj_{timestamp}.db")
+    backup_path = os.path.join(backup_dir, f"{db_stem}_{timestamp}.db")
 
-    with sqlite3.connect(db_path) as src, sqlite3.connect(backup_path) as dst:
+    src = sqlite3.connect(db_path)
+    dst = sqlite3.connect(backup_path)
+    try:
         src.backup(dst)
+    finally:
+        src.close()
+        dst.close()
 
-    # Zadržavamo samo zadnjih `keep_last` sigurnosnih kopija
-    existing = sorted(glob.glob(os.path.join(backup_dir, "obitelj_*.db")))
+    # Zadržavamo samo zadnjih `keep_last` sigurnosnih kopija za tu bazu
+    existing = sorted(glob.glob(os.path.join(backup_dir, f"{db_stem}_*.db")))
     if len(existing) > keep_last:
         for old_file in existing[:-keep_last]:
             os.remove(old_file)

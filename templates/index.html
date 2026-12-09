@@ -18,6 +18,7 @@
         <button id="DbExportBtn" class="toolbar-btn btn-amber" onclick="window.location.href='/api/export/db'">Spremi kopiju (.db)</button>
         <button id="DbImportBtn" class="toolbar-btn btn-slate">Učitaj bazu (.db)</button>
         <input type="file" id="DbFileInput" accept=".db,.sqlite,.sqlite3" style="display: none;">
+        <span id="ActiveDbBadge" title="Trenutno aktivna baza podataka">Baza: {{ active_db }}</span>
         <div id="SearchContainer">
             <input type="text" id="SearchInput" placeholder="Pretraži osobu (ime, prezime, god.)..." autocomplete="off">
             <div id="SearchResults"></div>

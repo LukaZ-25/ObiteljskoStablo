@@ -395,6 +395,18 @@ inputDbFile.addEventListener('change', () => {
         alert(`Uvoz nije uspio: ${greska.message}`);
         console.error('Greška pri uvozu baze:', greska);
     });
+    // Prikaz naziva trenutno aktivne baze podataka u gornjoj traci
+    const activeDbBadge = document.getElementById('ActiveDbBadge');
+    if (activeDbBadge) {
+        fetch('/api/active-db')
+            .then(r => r.json())
+            .then(data => {
+                if (data.active_db) {
+                    activeDbBadge.textContent = `Baza: ${data.active_db}`;
+                }
+            })
+            .catch(() => {});
+    }
 });
 
 // Centriranje i prilagodba zooma za cijelo stablo
