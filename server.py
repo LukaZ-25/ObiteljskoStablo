@@ -1,3 +1,4 @@
+import io
 import os
 import sys
 import socket
@@ -181,10 +182,14 @@ def export_pdf():
     # Pozivamo već postojeću get_full_tree() logiku da dobijemo osobe i partnerstva
     tree_data = get_full_tree().get_json()
     pdf_bytes = generate_tree_pdf(tree_data)
-    return Response(
-        pdf_bytes,
+    db_stem = os.path.splitext(ACTIVE_DB_NAME)[0]
+    filename = f"{db_stem}_stablo.pdf"
+
+    return send_file(
+        io.BytesIO(pdf_bytes),
+        as_attachment=True,
+        download_name=filename,
         mimetype="application/pdf",
-        headers={"Content-Disposition": "attachment; filename=ObiteljskoStablo.pdf"},
     )
 
 
