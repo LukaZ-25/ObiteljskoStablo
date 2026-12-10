@@ -82,7 +82,7 @@ Ove upute opisuju kako pokrenuti aplikaciju koristeći izvorni kod na Android ta
    - *(Napomena: Kad sam ugasiš Pydroid 3, server se potpuno zaustavlja i ne troši bateriju.)*
 
 3. **Preuzimanje i raspakiravanje izvornog koda:**
-   - Preuzmi ZIP arhivu izvornog koda s GitHuba (npr. `ObiteljskoStablo-v1.6.0.zip`) i raspakiraj
+   - Preuzmi ZIP arhivu izvornog koda s GitHuba (`ObiteljskoStablo-v1.6.0.zip` je najnoviji kod koji je testiran na Android uređaju) i raspakiraj
    - Provjeri da raspakirana mapa sadrži glavne datoteke (`server.py`, `database.py`, `tree_layout.py`, `pdf_export.py`) te mape `templates/` i `static/`.
 
 ---
@@ -108,3 +108,4 @@ Aplikacija koristi dvije vanjske biblioteke: `flask` i `fpdf2`.
 ### 4. Rad u aplikaciji
 
 1. Ima sve normalne funkcionalnosti kao i na računalu, samo što radi na dodir
+2. Adresu obavezno otvoriti u pravom pregledniku poput Chromea ili Firefoxa, a ne u ugrađenom Google App prozoru. Tad rad i funkcija `Preuzmi PDF`
