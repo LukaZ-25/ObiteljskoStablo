@@ -64,3 +64,47 @@ Ako aplikaciju želite pokretati dvoklikom ili je prebaciti na drugo računalo b
    ```
 
 3. Otvorite stvorenu mapu `dist\ObiteljskoStablo\` i pokrenite `ObiteljskoStablo.exe`. Baza podataka `obitelj.db` automatski se sprema u istu mapu pokraj `.exe` datoteke (možete prenositi `obitelj.db' bazu podataka s jednog računala na drugo, u toj datoteci se nalazi obiteljsko stablo).
+
+## Upute za pokretanje na Android uređaju (Pydroid 3)
+
+Ove upute opisuju kako pokrenuti aplikaciju koristeći izvorni kod na Android tabletu ili mobitelu pomoću aplikacije **Pydroid 3**.
+
+---
+
+### 1. Preduvjeti (jednokratno postavljanje)
+
+1. Instaliraj besplatnu aplikaciju **Pydroid 3**.
+   - *(Ako te aplikacija pri instalaciji paketa zatraži dodatak **Pydroid repository plugin**, potvrdi i instaliraj ga)*
+
+2. **Dopuštenje za rad u pozadini (da Android ne gasi server):**
+   - Otvori **Postavke (Settings)** -> **Aplikacije (Apps)** -> **Pydroid 3** -> **Baterija (Battery)**.
+   - Odaberi **Neograničeno (Unrestricted)** kako Android ne bi prekinuo Python server dok koristiš preglednik.
+   - *(Napomena: Kad sam ugasiš Pydroid 3, server se potpuno zaustavlja i ne troši bateriju.)*
+
+3. **Preuzimanje i raspakiravanje izvornog koda:**
+   - Preuzmi ZIP arhivu izvornog koda s GitHuba (npr. `ObiteljskoStablo-v1.6.0.zip`) i raspakiraj
+   - Provjeri da raspakirana mapa sadrži glavne datoteke (`server.py`, `database.py`, `tree_layout.py`, `pdf_export.py`) te mape `templates/` i `static/`.
+
+---
+
+### 2. Instalacija potrebnih Python biblioteka
+
+Aplikacija koristi dvije vanjske biblioteke: `flask` i `fpdf2`.
+
+1. Otvori **Pydroid 3**.
+2. Dodirni izbornik **☰** (gore lijevo) i odaberi **Pip**.
+3. U polje *Library name* upiši `flask` i dodirni **INSTALL**.
+4. Nakon što instalacija završi, u isto polje upiši `fpdf2` i dodirni **INSTALL**.
+
+---
+
+### 3. Pokretanje aplikacije
+
+1. U **Pydroidu 3** otvori datoteku `server.py` i pokreni ju
+2. U terminalu će se ispisati lokalna adresa na kojoj server radi te će se automatski odmah poslije toga otvoriti grafičko sučelje aplikacije
+
+---
+
+### 4. Rad u aplikaciji
+
+1. Ima sve normalne funkcionalnosti kao i na računalu, samo što radi na dodir
